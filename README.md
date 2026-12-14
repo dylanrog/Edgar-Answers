@@ -6,13 +6,22 @@
 > source text before it renders. Click any citation to see the exact sentence
 > highlighted in the original filing.
 
+**Try it live: [edgar-answers.vercel.app](https://edgar-answers.vercel.app)**
+
 Built by Dylan Rogers
+
+<p align="center">
+  <a href="https://edgar-answers.vercel.app">
+    <img src="docs/demo.gif" width="420" alt="EDGAR Answers: a question about Meta's advertising revenue is answered with numbered citations; each citation's evidence card shows the cited table row from Meta's 10-K with the exact figure highlighted and an 'Exact match in the filing' badge; a follow-up asks why, and its quoted sentences are highlighted in the filing text">
+  </a>
+</p>
 
 ## Status
 
-The pipeline is end-to-end and running locally against a ten-company corpus. Not
-yet publicly deployed — `docs/deployment.md` is the gap analysis for that, and
-`docs/design.md` §12 has the phase plan.
+Deployed and public at **[edgar-answers.vercel.app](https://edgar-answers.vercel.app)**
+(Vercel frontend, one Fly.io API machine, Neon Postgres — `docs/deployment.md` §8
+is the runbook), serving the full ten-company corpus. `docs/design.md` §12 has
+the phase plan.
 
 **Working:**
 
@@ -39,19 +48,21 @@ yet publicly deployed — `docs/deployment.md` is the gap analysis for that, and
 - **Conversation memory** — anonymous, per-browser follow-ups: a follow-up
   question is rewritten to a standalone question before retrieval, and the
   rewrite is shown to the user.
-- **Frontend** — a `/ask` split pane: streamed answer and a sources panel
-  (citations grouped by filing) on the left, a tabbed filing viewer on the
-  right. Clicking a citation opens its filing and scrolls to the exact
-  highlighted sentence — or, for a table citation, to the exact cited figure
-  inside its row.
+- **Frontend** — the answer beside its proof. Each citation gets an evidence
+  card cut from the real filing: the whole cited table with the exact figure
+  emphasized, or the cited sentence with its neighbours, under an "Exact match
+  in the filing" badge (or a red "Quote not found" one). The full filing opens
+  in a drawer on request, scrolled to the highlight. A first visit lands on a
+  short guided tour; on phones the cards stack under each answer. The earlier
+  split-pane page, with its tabbed filing viewer, is kept at `/classic`.
 
 **Corpus:** ten large filers (AAPL, MSFT, AMZN, GOOGL, META, NVDA, TSLA, JPM,
 JNJ, WMT), 10-K and 10-Q over roughly three fiscal years — 120 filings, 18,698
 chunks, 296,316 sentences, 280,770 parsed table cells (95.7% with a column
 label).
 
-**Remaining Phase 5 work:** deploying a public demo; the next retrieval lever is
-fiscal-period detection (see Evals).
+**Next:** the biggest remaining retrieval lever is fiscal-period detection (see
+Evals).
 
 ## Demo
 
@@ -59,13 +70,15 @@ fiscal-period detection (see Evals).
 opens a short guided tour. Each visitor can ask 20 questions an hour, and the
 whole site 200 a day, because every answer is a paid model call.
 
-![EDGAR Answers: a question is answered with a streamed, citation-marked response; clicking a citation highlights the exact sentence in the filing; a follow-up then opens a second filing](docs/demo.gif)
-
-A run through the flow: ask an analyst-style question, watch the answer stream
-in with inline citation markers, see the sources panel resolve each citation to
-a verified quote, then click a citation to open the filing and land on the exact
-highlighted sentence. The follow-up ("Did net sales grow in fiscal 2025?") is
-rewritten to a standalone question and draws on a second filing.
+The recording at the top runs through the flow. It asks "What were Meta's
+advertising revenues in 2023 and 2024?" and the answer streams in with citation
+markers ("2/2 quotes verified"). Each citation's evidence card shows the
+advertising row of Meta's 10-K with the cited figure ($160,633M) emphasized.
+Then it asks the follow-up "What drove the increase?". The app rewrites it to a
+standalone question, shows that rewrite ("Searched for: What drove the increase
+in Meta's advertising revenues between 2023 and 2024?"), and highlights each
+quoted reason in the filing's own text. The retrieval wait is sped up 3× in the
+recording, as the on-screen label says.
 
 ## Why this project
 
@@ -80,8 +93,8 @@ sentence it came from.
 EDGAR (submissions, 10-K/10-Q HTML) ─▶ Python ingestion pipeline ─▶ Postgres/pgvector
                                                                           │
                                      Next.js frontend ◀── FastAPI ────────┘
-                                     (answer pane + sources panel,
-                                      tabbed filing viewer,
+                                     (streamed answer + evidence cards,
+                                      filing drawer,
                                       click-to-highlight citations)
 ```
 
@@ -135,7 +148,7 @@ frontend/       Next.js app: answer UI + filing viewer with citation highlightin
   e2e/            Playwright specs, including click-to-highlight and multi-source
 docs/
   design.md            Full technical design document — the authoritative spec
-  deployment.md        Pre-deploy gap analysis and hosting options
+  deployment.md        Hosting choices, the live deploy, and the redeploy runbook (§8)
   superpowers/specs/   Design specs written before a phase starts
   superpowers/plans/   Per-phase implementation plans
 ```
